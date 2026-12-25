@@ -14,20 +14,23 @@ export let player = null
 ,     shocks = []
 ,     bullets = []
 ,     particles = []
-,     mapSizeX = 8000
+,     mapSizeX = 1500
 ,     mapSizeY = mapSizeX
 ,     miniWidth = 350
 ,     miniHeight = 350
 ,     killNotifs = []
 ,     fps = 0
 ,     setFPS = 0
+,     maxFrame = 1000/60
+
+let walls = []
 
 export let globalStuff = globalPolygons.concat(bullets.concat(player).concat(globalBots))
 
 
 import { updateCamera, boxClick, randomElement } from "./miscellaneous.js"
 import { Spawner } from "./spawner.js"
-import { Polygon, TeamZone, BlackOut, Tank } from "./entities.js"
+import { Polygon, TeamZone, BlackOut, Tank, Wall } from "./entities.js"
 import { QuadTree, Rect } from "./collisions/quadTree.js"
 import { KillNotif, Minimap, Leaderboard, InfoBar } from "./uiElements.js"
 let boundary = new Rect(-mapSizeX/2, -mapSizeX/2, mapSizeX*1.5, mapSizeX*1.5)
@@ -115,8 +118,10 @@ canvas.height = window.innerHeight
 canvas2.width = window.innerWidth
 canvas2.height = window.innerHeight
 
-var globalBotCount = 25
+var globalBotCount = 10
 var botCount = 0
+
+let lastUpd = Date.now()
 
 export var polygonColors = [
     "rgb(255, 228, 107)",
@@ -198,10 +203,10 @@ document.addEventListener("mouseup", (e) => {
         player.holdMouse = false
     }
 })
-let maxPolys = 450
+let maxPolys = 0
 let spawners = []
 for (let i = 0, n = 3; i < n; i++) {
-    spawners.push(new Spawner(0, maxPolys/n, 13, Polygon, globalPolygons, mapSizeX, mapSizeY, polygonColors, 1, 3, qt))
+    spawners.push(new Spawner(0, maxPolys/n, 15, Polygon, globalPolygons, mapSizeX, mapSizeY, polygonColors, 1, 3, qt))
 }
 function spawnBot(lim) {
     for (let i = 0; i < lim; i++) {
@@ -263,9 +268,6 @@ setInterval(() => {
         }
     })
     globalPolygons.forEach((poly) => {
-        poly.move()
-        poly.pushX *= frictionFactor
-        poly.pushY *= frictionFactor
         if (poly.health <= 0) {
             poly.collisionArray.forEach((ins) => {
                 if (ins) {
@@ -292,11 +294,7 @@ setInterval(() => {
             poly.lustrousStar.upd()
         }
     })
-    shocks.forEach((shock) => {
-        shock.upd()
-    })
     bullets.forEach((bul) => {
-        bul.move()
         bul.desp()
         bul.borderCheck()
         
@@ -314,7 +312,6 @@ setInterval(() => {
     
     globalStuff.forEach((b) => {
         if (b.type == "bot") {
-            b.move()
             b.guns.forEach((g) => {
                     g.reload()
                     if (b.target) {
@@ -328,7 +325,6 @@ setInterval(() => {
             b.velY *= frictionFactor
         }
     })
-    player.move()
     player.levelUpCheck()
     player.guns.forEach((g) => {
         g.reload()
@@ -517,11 +513,18 @@ let infoBars = [
     new InfoBar(canvas.width / 2, canvas.height / 1.03, 350, 25, "lv", player), // LEVEL
 ]
 mini.zones.push(teamZones)
+walls.push(
+    new Wall(0, 0, 200, 200)
+)
+mini.walls.push(walls)
 setInterval(() => {
     setFPS = fps
     fps = 0
 }, 1000)
 function render() {
+    let newTime = Date.now()
+    let dt = (newTime - lastUpd)/maxFrame
+    dt = Math.min(dt, maxFrame)
     globalBots.concat(player).forEach((e) => {
         e.upgradeButtons.forEach((b) => {
             b.whichTank.tankUpgrading = e
@@ -529,7 +532,6 @@ function render() {
     })
     globalBots.forEach((b) => {
         if (b.type != "bot") return 0;
-        b.autoUpgrade()
     })
     globalBots.concat(player).forEach((p) => {
         if (!leaderboard.tanks.includes(p)) {
@@ -547,6 +549,9 @@ function render() {
         if (i < teamZones.length-1) {
             zone.draw()
         }
+    })
+    walls.forEach((wall) => {
+        wall.draw()
     })
     globalStuff.forEach((b) => {
         b.canDraw = true
@@ -579,6 +584,24 @@ function render() {
         if (player.level >= upg.levelRequirement && player.tier == upg.tier) {
             upg.draw()
         }
+    })
+    
+    player.move(dt)
+    bullets.forEach((b) => {
+        b.move(dt)
+    })
+    globalStuff.forEach((e) => {
+        if (e.type == "bot") {
+            e.move(dt)
+        }
+    })
+    globalPolygons.forEach((poly) => {
+        poly.move(dt)
+        poly.pushX *= frictionFactor
+        poly.pushY *= frictionFactor
+    })
+    shocks.forEach((shock) => {
+        shock.upd(dt)
     })
     fps++
     requestAnimationFrame(render)

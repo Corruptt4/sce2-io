@@ -6,6 +6,7 @@ export class Minimap {
         this.sideLength = width;
         this.scaleDown = width / world;
         this.entities = []
+        this.walls = []
         this.zones = zones
         this.fpsFillColor = "rgb(255, 255, 255)"
     }
@@ -69,8 +70,6 @@ export class Minimap {
         ctx.stroke()
         ctx.globalAlpha = 1
         ctx.closePath()
-        
-
         this.entities.forEach((e) => {
             if (e.type !== "bullet" && e.type !== "polygon" && e.team == player.team) {
                 ctx.save()
@@ -91,7 +90,18 @@ export class Minimap {
                 ctx.rotate(-e.angle)
                 ctx.closePath()
                 ctx.restore()
-            }
+            } 
+        })
+        
+        
+        this.walls.forEach((wall) => {
+            ctx.save()
+            ctx.translate(this.x+this.sideLength/2 + wall.x * this.scaleDown, this.y+this.sideLength/2 + wall.y * this.scaleDown)
+            ctx.fillStyle = wall.color
+            ctx.roundRect(-wall.w/2*this.scaleDown, -wall.h/2*this.scaleDown, wall.w*this.scaleDown, wall.h*this.scaleDown)
+            ctx.fill()
+            ctx.globalAlpha = 1
+            ctx.restore()
         })
     }
 }
@@ -186,8 +196,8 @@ export class Leaderboard {
             ctx.lineJoin = "round"
             ctx.strokeText(abreviatedNumber(this.ranks[i][1]), this.x + 100, this.y + 10 + 20 * (i + 1))
             ctx.fillText(abreviatedNumber(this.ranks[i][1]), this.x + 100, this.y + 10 + 20 * (i + 1));
-            ctx.strokeText("Top " + (i+1), this.x - 20, this.y + 10 + 20 * (i + 1))
-            ctx.fillText("Top " + (i+1), this.x - 20, this.y + 10 + 20 * (i + 1));
+            ctx.strokeText((i+1), this.x - 20, this.y + 10 + 20 * (i + 1))
+            ctx.fillText((i+1), this.x - 20, this.y + 10 + 20 * (i + 1));
             
             ctx.strokeText(this.ranks[i][3] + "-" + this.ranks[i][4], this.x + 25, this.y + 10 + 20 * (i + 1))
             ctx.fillText(this.ranks[i][3] + "-" + this.ranks[i][4], this.x + 25, this.y + 10 + 20 * (i + 1));
@@ -198,8 +208,9 @@ export class Leaderboard {
         ctx.fillStyle = "white"
         ctx.strokeStyle = "black"
         ctx.textAlign = "center";
-        ctx.font = "20px sans-serif";
-        ctx.fillText("LEADERBOARD", this.x, this.y)
+        ctx.font = "25px sans-serif";
+        ctx.strokeText("LEADERBOARD", this.x+100, this.y+10)
+        ctx.fillText("LEADERBOARD", this.x+100, this.y+10)
         ctx.closePath()
     }
 }

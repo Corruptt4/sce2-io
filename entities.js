@@ -1,4 +1,4 @@
-import { darkenRGB, ctx, ctx2, camera, mx, my, bullets, globalPolygons, shocks, abreviatedNumber, particles, getRadiantColor, mapSizeX, player  } from "./main.js"
+import { darkenRGB, ctx, ctx2, camera, mx, my, bullets, globalPolygons, shocks, abreviatedNumber, particles, getRadiantColor, mapSizeX, player, frictionFactor  } from "./main.js"
 import {degToRads, randomElement} from "./miscellaneous.js"
 import { UpgradeButton, Mono } from "./tankUpgrades.js";
 
@@ -307,7 +307,7 @@ export class Polygon {
             ctx.closePath()
         }
     }
-    move() {
+    move(dt) {
         if (!this.damaged) {
             this.dmgTick--
         }
@@ -330,13 +330,13 @@ export class Polygon {
                 this.border = darkenRGB(this.color, 15)
             }
         }
-        this.angle += 0.05/this.size
+        this.angle += 0.05/this.size*dt
 
-        this.x += this.pushX
-        this.y += this.pushY
+        this.x += this.pushX*dt
+        this.y += this.pushY*dt
 
-        this.x += this.velX*Math.cos(this.angle)
-        this.y += this.velY*Math.sin(this.angle)
+        this.x += this.velX*Math.cos(this.angle)*dt
+        this.y += this.velY*Math.sin(this.angle)*dt
     }
 }
 
@@ -472,16 +472,16 @@ export class Bullet {
     }
     borderCheck() {
         if (this.x > mapSizeX) {
-            this.velX -= 2
+            this.velX -= 0.2
         }
         if (this.x < 0-mapSizeX/2) {
-            this.velX += 2
+            this.velX += 0.2
         }
         if (this.y > mapSizeX) {
-            this.velY -= 2
+            this.velY -= 0.2
         }
         if (this.y < 0-mapSizeX/2) {
-            this.velY += 2
+            this.velY += 0.2
         }
     }
     desp() {
@@ -493,9 +493,9 @@ export class Bullet {
             bullets.splice(bullets.indexOf(this), 1)
         }
     }
-    move() {
-        this.x += this.velX,
-        this.y += this.velY
+    move(dt) {
+        this.x += this.velX*dt
+        this.y += this.velY*dt
     }
 }
 export class Barrel {
@@ -557,7 +557,7 @@ export class Barrel {
          if (this.canShoot) {
             this.canAnimate = true
             this.canShoot = false
-            let bullet = new Bullet(s.x, s.y, 5*this.bulletSpeed*Math.cos(this.angle), 5*this.bulletSpeed*Math.sin(this.angle), this.host, (this.stats.damage * (1.03**this.host.level)), this.height*(this.host.size/10)/2, (this.stats.bulletHealth * (1.03**this.host.level)))
+            let bullet = new Bullet(s.x, s.y, 0.2*this.bulletSpeed*Math.cos(this.angle), 0.2*this.bulletSpeed*Math.sin(this.angle), this.host, (this.stats.damage * (1.03**this.host.level)), this.height*(this.host.size/10)/2, (this.stats.bulletHealth * (1.03**this.host.level)))
             bullets.push(bullet)
         }
     }
@@ -824,7 +824,7 @@ export class Tank {
             this.bodyUpgrades = tank.turrets
         }
     }
-    move() {
+    move(dt) {
 
         /** KEY CODES
          * w -- 87
@@ -866,7 +866,7 @@ export class Tank {
             }
 
             if (this.autoSpin) {
-                this.angle += 0.03 * Math.pow(-1, (this.autoSpins))
+                this.angle += 0.03 * Math.pow(-1, (this.autoSpins))*dt
                 if (Math.abs(this.angle) == Math.PI * 2) {
                     this.angle = 0
                 }
@@ -954,6 +954,8 @@ export class Tank {
 
         this.x += this.velX;
         this.y += this.velY;
+        this.velX *= frictionFactor
+        this.velY *= frictionFactor
         this.mx += this.velX
         this.my += this.velY
     }
@@ -973,6 +975,25 @@ export class TeamZone {
         ctx.fillStyle = this.color
         ctx.globalAlpha = 0.6
         ctx.fillRect(this.x - camera.x, this.y - camera.y, this.lw, this.lh)
+        ctx.globalAlpha = 1
+        ctx.closePath()
+    }
+}
+
+export class Wall {
+    constructor(x, y, w, h) {
+        this.x = x;
+        this.y = y;
+        this.w = w;
+        this.h = h;
+        this.type = "wall"
+        this.color = "rgba(0, 0, 0, 1)"
+    }
+    draw() {
+        ctx.beginPath()
+        ctx.fillStyle = this.color
+        ctx.roundRect(this.x-this.w/2-camera.x, this.y-this.h/2-camera.y, this.w, this.h)
+        ctx.fill()
         ctx.closePath()
     }
 }
